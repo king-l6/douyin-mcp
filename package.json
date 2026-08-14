@@ -1,0 +1,30 @@
+{
+  "name": "douyin-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "根据自己的抖音点赞，给低赞女生作品作者发私信",
+  "bin": {
+    "douyin-mcp": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "login": "tsx src/index.ts login",
+    "outreach": "tsx src/index.ts outreach",
+    "scan": "tsx src/index.ts scan",
+    "web": "tsx src/server.ts"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "playwright": "^1.54.2",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.16.5",
+    "tsx": "^4.20.3",
+    "typescript": "^5.8.3"
+  }
+}

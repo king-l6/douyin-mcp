@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>点赞私信台</title>
+  <style>
+    :root {
+      --bg: #111214;
+      --panel: #1a1c20;
+      --line: #2a2d34;
+      --text: #eeeef0;
+      --muted: #8b909a;
+      --hit: #3dd68c;
+      --skip: #8b909a;
+      --danger: #ff4d6d;
+      --accent: #fe2c55;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 14px/1.5 "PingFang SC", "Noto Sans SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      padding: 20px 28px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+    }
+    h1 { font-size: 20px; font-weight: 650; margin: 0; letter-spacing: 0.02em; }
+    header p { margin: 0; color: var(--muted); }
+    main { padding: 12px 28px 48px; display: grid; gap: 16px; }
+    .row { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; }
+    @media (max-width: 980px) { .row { grid-template-columns: 1fr; } }
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    h2 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 0 0 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+    .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .pill {
+      background: #101216;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .pill b { color: var(--text); font-weight: 650; }
+    .pill.ok b { color: var(--hit); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    button, .ghost {
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font: inherit;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+    }
+    button.secondary { background: #2a2d34; color: var(--text); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+    input, textarea {
+      width: 100%;
+      background: #101216;
+      border: 1px solid var(--line);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font: inherit;
+    }
+    textarea { min-height: 72px; resize: vertical; }
+    .check { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--text); }
+    .check input { width: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 500; }
+    tr.hit td:first-child { color: var(--hit); }
+    tr.skip td { color: var(--skip); }
+    .hint { background: #24181c; color: #ffb4c0; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+    .msg { min-height: 18px; color: var(--muted); font-size: 12px; }
+    a { color: #9bbcff; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>点赞私信台</h1>
+      <p>扫「喜欢」→ 筛低赞女生 → 发固定文案。可本机跑，也可丢给 Multica 自动化。</p>
+    </div>
+    <p id="loginState">登录状态：检查中…</p>
+  </header>
+  <main>
+    <div class="row">
+      <section>
+        <h2>操作</h2>
+        <div class="stats" id="stats"></div>
+        <div class="actions">
+          <button onclick="run('login')">扫码登录</button>
+          <button class="secondary" onclick="run('scan')">扫描点赞</button>
+          <button onclick="run('outreach')">直接私信</button>
+          <button class="secondary" onclick="runMultica()">交给 Multica</button>
+        </div>
+        <div class="msg" id="msg"></div>
+      </section>
+      <section>
+        <h2>规则</h2>
+        <label>私信文案，可用 {nickname}</label>
+        <textarea id="template"></textarea>
+        <div class="row" style="grid-template-columns: 1fr 1fr; margin-top: 8px;">
+          <div>
+            <label>作品赞数上限</label>
+            <input id="maxVideoLikes" type="number" />
+          </div>
+          <div>
+            <label>每次最多发几条</label>
+            <input id="sendLimit" type="number" />
+          </div>
+        </div>
+        <label class="check"><input id="requireFemale" type="checkbox" /> 必须像女生（关掉则只按赞数筛）</label>
+        <label>Multica 自动化 Webhook URL</label>
+        <input id="multicaWebhookUrl" placeholder="https://...multica.../hooks/..." />
+        <div class="actions">
+          <button class="secondary" onclick="saveCfg()">保存规则</button>
+        </div>
+      </section>
+    </div>
+    <section>
+      <h2>最近一次扫描</h2>
+      <div id="hint"></div>
+      <div style="overflow:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>结果</th>
+              <th>作者</th>
+              <th>赞数</th>
+              <th>性别</th>
+              <th>原因</th>
+              <th>作品</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script>
+    async function api(path, opts) {
+      const res = await fetch(path, Object.assign({ headers: { "Content-Type": "application/json" } }, opts));
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || res.statusText);
+      return data;
+    }
+
+    function fillCfg(cfg) {
+      template.value = cfg.template || "";
+      maxVideoLikes.value = cfg.maxVideoLikes;
+      sendLimit.value = cfg.sendLimit;
+      requireFemale.checked = cfg.requireFemale !== false;
+      multicaWebhookUrl.value = cfg.multicaWebhookUrl || "";
+    }
+
+    function renderScan(scan) {
+      hint.innerHTML = scan?.hint ? `<div class="hint">${scan.hint}</div>` : "";
+      const stats = scan?.stats || {};
+      document.getElementById("stats").innerHTML = [
+        ["命中", stats.hit || 0, "ok"],
+        ["赞数过高", stats.highLikes || 0, ""],
+        ["性别未知", stats.unknownGender || 0, ""],
+        ["男生", stats.male || 0, ""],
+        ["已私信", stats.alreadySent || 0, ""],
+      ].map(([k, v, cls]) => `<span class="pill ${cls}">${k} <b>${v}</b></span>`).join("");
+      rows.innerHTML = (scan?.videos || []).map((v) => `
+        <tr class="${v.status}">
+          <td>${v.status === "hit" ? "可发" : "跳过"}</td>
+          <td>${v.nickname || "-"}</td>
+          <td>${v.diggCount}</td>
+          <td>${v.genderText}</td>
+          <td>${v.reason}</td>
+          <td><a href="${v.url}" target="_blank">打开</a></td>
+        </tr>
+      `).join("") || `<tr><td colspan="6">还没扫过。点「扫描点赞」。</td></tr>`;
+    }
+
+    async function refresh() {
+      const s = await api("/api/status");
+      loginState.textContent = s.loggedIn ? "登录状态：已登录" : "登录状态：未登录";
+      fillCfg(s.config);
+      renderScan(s.lastScan);
+      if (s.job?.status === "running") msg.textContent = `正在${s.job.type}…`;
+      else if (s.job?.status === "error") msg.textContent = s.job.error;
+      else if (s.job?.status === "ok") msg.textContent = s.job.type === "scan" ? "扫描完成" : "任务完成";
+      return s;
+    }
+
+    async function run(kind) {
+      msg.textContent = "开始…";
+      await api("/api/" + kind, { method: "POST", body: "{}" });
+      const timer = setInterval(async () => {
+        const s = await refresh();
+        if (s.job && s.job.status !== "running") clearInterval(timer);
+      }, 1500);
+    }
+
+    async function saveCfg() {
+      await api("/api/config", {
+        method: "PUT",
+        body: JSON.stringify({
+          template: template.value,
+          maxVideoLikes: Number(maxVideoLikes.value),
+          sendLimit: Number(sendLimit.value),
+          requireFemale: requireFemale.checked,
+          multicaWebhookUrl: multicaWebhookUrl.value.trim(),
+        }),
+      });
+      msg.textContent = "规则已保存";
+    }
+
+    async function runMultica() {
+      msg.textContent = "正在触发 Multica…";
+      const out = await api("/api/multica/trigger", {
+        method: "POST",
+        body: JSON.stringify({ source: "dashboard", at: new Date().toISOString() }),
+      });
+      msg.textContent = "Multica 已受理：" + JSON.stringify(out.body || out);
+    }
+
+    refresh().catch((e) => { msg.textContent = e.message; });
+  </script>
+</body>
+</html>

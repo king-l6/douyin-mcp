@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "douyin-outreach": {
+      "command": "npx",
+      "args": ["tsx", "/Users/bilibili/Desktop/ai工程/douyin-mcp/src/index.ts"],
+      "cwd": "/Users/bilibili/Desktop/ai工程/douyin-mcp"
+    }
+  }
+}

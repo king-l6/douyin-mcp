@@ -1,0 +1,11 @@
+{
+  "maxVideoLikes": 500,
+  "scanLimit": 30,
+  "sendLimit": 5,
+  "dailyLimit": 12,
+  "minDelayMs": 40000,
+  "maxDelayMs": 80000,
+  "template": "你好，刚刷到你的作品觉得很有意思，想认识一下～",
+  "requireFemale": true,
+  "multicaWebhookUrl": ""
+}
